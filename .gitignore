@@ -1,0 +1,21 @@
+# compiled binaries, rebuild from source with gcc
+cachesim
+trace_info
+*.o
+*.out
+
+# large trace input, 191 MB, bigger than the github 100 MB file limit.
+# supply your own trace locally, see the readme.
+insertion_sort_trace_109.txt
+
+# python and matplotlib
+__pycache__/
+*.pyc
+
+# Report
+Report.pdf
+
+# macos
+.DS_Store
+
+

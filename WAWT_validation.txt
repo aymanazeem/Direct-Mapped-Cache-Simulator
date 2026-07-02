@@ -1,0 +1,67 @@
+! WAWT_validation.txt
+! validation trace for the WAWT write allocate write through policy.
+! every counter apart from nwa=cpuw ends on a unique value.
+! cachesim WAWT_validation.txt WAWT 256 16
+
+
+! all valid cache bits =0
+! cache has 256 blocks with 16 words each
+! bottom 4 bits are offset, next 8 are index, rest are tag
+
+! in WAWT every cpu write sends one word straight to main memory so nwa=cpuw
+! all other counters will end up unique
+
+
+! test 1 read miss because slot empty
+R C830 0000
+! expected cpur=1 cpuw=0 nra=16 nwa=0 ncrh=0 ncrm=1 ncwh=0 ncwm=0
+
+! test 2 read hit block we loaded is still there
+R C831 0000
+! expected cpur=2 cpuw=0 nra=16 nwa=0 ncrh=1 ncrm=1 ncwh=0 ncwm=0
+
+
+! more read hits to same block so ncrh is unique at the end
+R C832 0000
+! expected cpur=3 cpuw=0 nra=16 nwa=0 ncrh=2 ncrm=1 ncwh=0 ncwm=0
+
+R C833 0000
+! expected cpur=4 cpuw=0 nra=16 nwa=0 ncrh=3 ncrm=1 ncwh=0 ncwm=0
+
+R C834 0000
+! expected cpur=5 cpuw=0 nra=16 nwa=0 ncrh=4 ncrm=1 ncwh=0 ncwm=0
+
+R C835 0000
+! expected cpur=6 cpuw=0 nra=16 nwa=0 ncrh=5 ncrm=1 ncwh=0 ncwm=0
+
+
+! test 3 write hit same block so its already in cache
+! write hit also writes the word to main memory so nwa+1
+W C836 ABCD
+! expected cpur=6 cpuw=1 nra=16 nwa=1 ncrh=5 ncrm=1 ncwh=1 ncwm=0
+
+
+! test 4 read miss into slot that already has a different block
+! same index, different tag so overwrite slot with no dirty bit or writeback
+R D830 0000
+! expected cpur=7 cpuw=1 nra=32 nwa=1 ncrh=5 ncrm=2 ncwh=1 ncwm=0
+
+
+! test 5 write miss into empty slot
+! write allocate gets the whole block first nra+16, then write through writes the new word to main memory nwa+1
+W C840 1234
+! expected cpur=7 cpuw=2 nra=48 nwa=2 ncrh=5 ncrm=2 ncwh=1 ncwm=1
+
+! test 6 write miss into slot that has different block
+! same index but different tag so slot overwritten
+W D840 5678
+! expected cpur=7 cpuw=3 nra=64 nwa=3 ncrh=5 ncrm=2 ncwh=1 ncwm=2
+
+! another write miss to make ncwm unique
+W E840 9ABC
+! expected cpur=7 cpuw=4 nra=80 nwa=4 ncrh=5 ncrm=2 ncwh=1 ncwm=3
+
+
+! last read hit all counters apart from nwa=cpuw are unique
+R E841 0000
+! expected cpur=8 cpuw=4 nra=80 nwa=4 ncrh=6 ncrm=2 ncwh=1 ncwm=3

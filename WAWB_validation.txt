@@ -1,0 +1,82 @@
+! WAWB_validation.txt
+! validation trace for the WAWB write allocate write back policy.
+! every counter ends on a unique value so all eight can be checked at once.
+! cachesim WAWB_validation.txt WAWB 256 16
+
+
+! all valid cache bits =0 so the cache starts empty
+! cache has 256 blocks with 16 words each
+! bottom 4 bits are offset, next 8 are index, rest are tag
+
+! in WAWB a write hit only updates the cache and sets the dirty bit
+! a miss into a clean slot overwrites it
+! miss into dirty slot writes the old block back to main memory first
+! by the end all counter values are unique
+
+
+! test 1 read miss because slot empty
+R C830 0000
+! expected cpur=1 cpuw=0 nra=16 nwa=0 ncrh=0 ncrm=1 ncwh=0 ncwm=0
+
+
+! test 2 read hit same block is still in cache
+R C831 0000
+! expected cpur=2 cpuw=0 nra=16 nwa=0 ncrh=1 ncrm=1 ncwh=0 ncwm=0
+
+! test 3 read miss into a slot that has clean different block
+! same index but different tag
+! no writeback needed, just overwrite slot
+R D830 0000
+! expected cpur=3 cpuw=0 nra=32 nwa=0 ncrh=1 ncrm=2 ncwh=0 ncwm=0
+
+
+! test 4 write hit, sets dirty bit so test 5 can test writeback
+W D831 ABCD
+! expected cpur=3 cpuw=1 nra=32 nwa=0 ncrh=1 ncrm=2 ncwh=1 ncwm=0
+
+! test 5 read miss into slot that has dirty different block
+! have to write dirty block back to memory nwa+16 before fetching new block nra+16
+R C830 0000
+! expected cpur=4 cpuw=1 nra=48 nwa=16 ncrh=1 ncrm=3 ncwh=1 ncwm=0
+
+! test 6 write miss into empty slot
+! write allocate gets the whole block nra+16
+W C840 1234
+! expected cpur=4 cpuw=2 nra=64 nwa=16 ncrh=1 ncrm=3 ncwh=1 ncwm=1
+
+! test 7 write miss into slot that has dirty different block
+! writeback old block nwa+16 then get new block nra+16
+W D840 5678
+! expected cpur=4 cpuw=3 nra=80 nwa=32 ncrh=1 ncrm=3 ncwh=1 ncwm=2
+
+
+! test 8 read miss into slot that has dirty different block
+! writeback old block nwa+16 then get new block nra+16
+R E840 0000
+! expected cpur=5 cpuw=3 nra=96 nwa=48 ncrh=1 ncrm=4 ncwh=1 ncwm=2
+
+! test 9 write miss into slot with clean different block
+W F840 9ABC
+! expected cpur=5 cpuw=4 nra=112 nwa=48 ncrh=1 ncrm=4 ncwh=1 ncwm=3
+
+
+! extra read hits to make ncrh unique
+R C831 0000
+! expected cpur=6 cpuw=4 nra=112 nwa=48 ncrh=2 ncrm=4 ncwh=1 ncwm=3
+
+R C832 0000
+! expected cpur=7 cpuw=4 nra=112 nwa=48 ncrh=3 ncrm=4 ncwh=1 ncwm=3
+
+R C833 0000
+! expected cpur=8 cpuw=4 nra=112 nwa=48 ncrh=4 ncrm=4 ncwh=1 ncwm=3
+
+R C834 0000
+! expected cpur=9 cpuw=4 nra=112 nwa=48 ncrh=5 ncrm=4 ncwh=1 ncwm=3
+
+! extra write hit to make ncwh unique
+W C835 DEF0
+! expected cpur=9 cpuw=5 nra=112 nwa=48 ncrh=5 ncrm=4 ncwh=2 ncwm=3
+
+! last read hit so all 8 counters are unique
+R C836 0000
+! expected cpur=10 cpuw=5 nra=112 nwa=48 ncrh=6 ncrm=4 ncwh=2 ncwm=3
